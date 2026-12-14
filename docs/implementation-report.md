@@ -26,6 +26,8 @@ Práce proběhla 13.–14. prosince 2026. Výchozí repozitář byl prázdný. V
 | PWA                              | Samostatný test prošel: SW ready, reload, odpojení sítě, znovunačtení dashboardu a model manageru; čistý exit 0                                               |
 | Whisper Tiny                     | Skutečné stažení, zničení původního workeru reloadem, nové načtení z lokální cache a přepis anglického veřejného vzorku s vypnutou sítí; prošlo, čistý exit 0 |
 | Qwen                             | Skutečné stažení/ověření OPFS, reload, offline generování ze syntetického českého přepisu a kontrola nezměněného originálu; prošlo, čistý exit 0              |
+| GitHub Actions / Linux           | Čisté `npm ci`, lint, typecheck, build, 14 unit/integračních testů, 10 browser scénářů a samostatný PWA test prošly; Node 24.22.3                            |
+| GitHub Pages                     | Build i deploy prošly; veřejná aplikace HTTP 200, assety a manifest pod `/VoiceNote-AI-Studio/`. Skutečný Tiny cold-cache offline přepis (18,2 s) i Qwen offline shrnutí českého textu se zachováním originálu (1,7 min) prošly i na Pages |
 
 Browser scénáře zahrnuly navigaci a zachování editací po reloadu, projekty a vzhled; skutečný MediaRecorder/pause/resume/playback; odmítnuté oprávnění; chybějící nebo již ukončenou meeting stopu; mix, samostatné stopy a měření RMS potvrzující ztlumený mikrofon; video s kamerou a skutečným výstupem 640 × 360; mobil bez horizontálního přetečení; skutečné HTML/DOCX/WAV/ZIP soubory a přehrání obnoveného média po smazání originálu.
 
@@ -55,8 +57,14 @@ Konkrétní checklist pro Windows, macOS a Linux je v [testování](testing.md);
 
 `npm install` / reprodukovatelně `npm ci`, `npm run dev`, `npm run build`, `npm run preview`, `npm run test`, `npm run lint`, `npm run typecheck`. Dále `test:e2e`, `test:pwa`, `test:models` a `test:assistant`. Modelové příkazy vědomě stahují veřejné váhy. Viz [README](../README.md).
 
-Nasazení na GitHub Pages je připraveno; veřejná publikace se dokončuje po finálním pushi. HTTPS a jednovláknový WASM nevyžadují vlastní COOP/COEP hlavičky.
+Veřejná aplikace: **https://nibage.github.io/VoiceNote-AI-Studio/**. Pages je aktivován pro GitHub Actions. [Nasazení verze 9cfa3b2](https://github.com/nibage/VoiceNote-AI-Studio/actions/runs/49281791646) i [Quality CI stejné verze](https://github.com/nibage/VoiceNote-AI-Studio/actions/runs/49281791968) prošly. HTTPS a jednovláknový WASM nevyžadují vlastní COOP/COEP hlavičky. Každý další push do `main` spustí aktualizaci.
 
-První Quality workflow na GitHubu prošel. První Pages instalace selhala při zbytečném stahování nativních/CUDA binárek ONNX z NuGet (timeout). Projekt nyní používá oficiální skip přepínač v `.npmrc` i prostředí CI; prohlížečový WASM/WebGPU runtime zůstává součástí buildu.
+První Pages instalace selhala při zbytečném stahování nativních/CUDA binárek ONNX z NuGet (timeout). Opraveno oficiálním skip přepínačem v `.npmrc` i prostředí CI; čistá instalace na Linuxu již prošla. Prohlížečový WASM/WebGPU runtime zůstává součástí buildu. Lokálně byl ověřen také `npm rebuild onnxruntime-node --foreground-scripts`. npm 11 u vlastního klíče vydává varování o budoucí nekompatibilitě; pro budoucí npm použijte podporovanou proměnnou `ONNXRUNTIME_NODE_INSTALL=skip`, kterou již nastavují workflow.
 
-Dosavadní základní commit: `15805e5` — `feat: implement local recording, library, PWA and Whisper studio`. Další ověřené změny budou zaznamenány navazujícími commity; úplná historie je `git log --oneline`.
+Implementační commity, publikované bez force push do `main` a `codex/voicenote-studio`:
+
+- `15805e5` — `feat: implement local recording, library, PWA and Whisper studio`
+- `0d5092d` — `fix: harden offline models, audio privacy and backup recovery`
+- `9cfa3b2` — `fix: skip unused native ONNX downloads in browser builds`
+
+Navazující dokumentační commit zaznamenává veřejné nasazení a tyto výsledky. Úplná historie včetně jeho hashe je dostupná přes `git log --oneline` a na GitHubu. Modelové váhy, uživatelská média a testovací browser profily nejsou v Git.

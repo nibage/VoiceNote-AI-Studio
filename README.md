@@ -4,6 +4,8 @@
 
 Lokální webové studio pro mikrofon, meetingy, obrazovku, přepisy a práci s textem. Bez registrace, backendu, API klíčů a telemetrie. Český výchozí jazyk. Verze **0.1.0 — funkční vývojová verze**, nikoliv dokončený produkt podle celého master zadání.
 
+**[Otevřít aplikaci](https://nibage.github.io/VoiceNote-AI-Studio/)** · [automatické kontroly](https://github.com/nibage/VoiceNote-AI-Studio/actions/workflows/ci.yml) · [nasazení](https://github.com/nibage/VoiceNote-AI-Studio/actions/workflows/pages.yml)
+
 ## Spuštění
 
 Node.js 22.12+ (ověřovací prostředí Windows, Node 26). Pro reprodukovatelnou instalaci používejte `npm ci`; `npm install` také funguje.
@@ -52,7 +54,7 @@ Nezaměňujte implementaci za ověření na všech zařízeních. Stav a výsled
 
 ## Nasazení
 
-Workflow `.github/workflows/ci.yml` ověří kód a vyrobí produkční build. `.github/workflows/pages.yml` nasazuje na GitHub Pages po pushi do `main` nebo ručním spuštění. V GitHub Settings → Pages vyberte **GitHub Actions**. Repo používá hash navigaci, takže nepotřebuje serverová pravidla pro SPA.
+Workflow `.github/workflows/ci.yml` ověří kód a vyrobí produkční build. `.github/workflows/pages.yml` nasazuje na GitHub Pages po pushi do `main` nebo ručním spuštění. Pages je v tomto repozitáři aktivován pro **GitHub Actions**; ve vlastní kopii zvolte tentýž zdroj v Settings → Pages. Repo používá hash navigaci, takže nepotřebuje serverová pravidla pro SPA.
 
 Build pro GitHub Pages:
 
@@ -63,7 +65,7 @@ npm run build
 
 V bash: `VITE_BASE_PATH=/VoiceNote-AI-Studio/ npm run build`. Výsledný `dist/` lze hostovat staticky pod HTTPS. Vite base řídí assety, manifest i scope service workeru. Pro kořen vlastní domény použijte `/`. GitHub Pages neposkytuje vlastní COOP/COEP hlavičky: WASM proto používá jedno vlákno. Runtime soubory ONNX jsou součástí buildu, nikoliv CDN. První cache aplikace může být větší kvůli WASM runtime.
 
-Nasazení nebylo automaticky aktivováno v nastavení GitHubu. Je třeba rozlišovat připravenou konfiguraci a skutečně publikovanou službu.
+Veřejná aplikace byla 14. 12. 2026 nasazena a odpověděla HTTP 200. Prošly i skutečné modelové testy na Pages: stažení, reload a nové načtení z cache, Tiny přepis a Qwen shrnutí českého textu s vypnutou sítí. Automatické kontroly na Linuxu zahrnují 14 unit/integračních testů, 10 browser scénářů a samostatný offline PWA test. Podrobnosti a omezení obsahuje [implementační report](docs/implementation-report.md).
 
 ## Dokumentace
 

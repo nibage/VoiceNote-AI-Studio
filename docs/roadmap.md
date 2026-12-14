@@ -10,7 +10,7 @@ Stav je poctivý vývojový základ 0.1, nikoliv splnění celé produktové def
 | 4 Local ASR    | Skutečný worker a model manager implementovány; kvalitativní CS a velké modely potřebují cílené ověření    |
 | 5 Intelligence | Experimentální Qwen, textové akce, hierarchický kontext a úkoly; kvalita není garantována                  |
 | 6 Export       | Textové formáty, PDF tisk, DOCX, originál, WAV, ZIP implementovány s popsanými limity                      |
-| 7 Production   | Build/typy/lint/unit/integrace ověřeny; browser/device audit a nasazení nejsou plně dokončeny              |
+| 7 Production   | Lokální i Linux CI kontroly a offline PWA prošly, Pages publikován; fyzický device, bezpečnostní a a11y audit zbývají |
 
 ## Přesný další krok
 
@@ -31,6 +31,6 @@ Stav je poctivý vývojový základ 0.1, nikoliv splnění celé produktové def
 - Lokální MP3 enkodér a MP4 transcode jen s vhodnou licencí a prokazatelnou funkčností. Nyní se exportuje skutečný původní kontejner.
 - Samostatné rozšíření modelového backend adaptéru, efektivní fulltext index pro velké knihovny, virtuální segmentový editor.
 - Pokrytí fyzických zařízení, systémových dialogů, kvóty, odpojení mikrofonu, SW update při záznamu a a11y auditu.
-- Pages je aktivován pro GitHub Actions; po opravě instalace nativního ONNX je ještě nutné ověřit úspěšné veřejné nasazení a inference pod cílovou doménou.
+- Průběžné regresní ověření produkčního hostingu a CSP. GitHub Pages je publikován, skutečný Tiny offline přepis i Qwen offline shrnutí již prošly pod cílovou doménou a základní cestou.
 
 Žádná položka tohoto seznamu se nemá prezentovat jako hotová nebo otestovaná jen proto, že existuje v plánu.

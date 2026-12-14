@@ -17,6 +17,8 @@ npm run test:assistant
 
 Modelové příkazy jsou vědomý opt-in pro stažení Tiny, veřejné testovací řeči a přibližně 400 MB vah Qwen z Hugging Face. V běžné CI sadě se velké AI váhy nestahují. PWA testy se spouštějí samostatně se service workerem; běžné UI/capture testy jej blokují, aby oddělily tyto pipeline.
 
+Modelové scénáře lze zaměřit i na veřejnou aplikaci. V PowerShellu: `$env:STUDIO_URL='https://nibage.github.io/VoiceNote-AI-Studio/'; $env:PLAYWRIGHT_EXTERNAL_SERVER='1'; npm run test:models` (nebo `npm run test:assistant`). Toto nastavení je určeno jen pro modelové scénáře; běžná UI sada nadále používá lokální preview. Všechny operace probíhají ve vlastním testovacím browser profilu, nikoliv v běžném profilu uživatele. Stažené modely jsou vázané na origin; pro veřejnou doménu může být potřeba nové stažení.
+
 Windows používá nainstalovaný Chrome; Linux CI vyžaduje `npx playwright install --with-deps chromium`. Pokud test runner při ukončování vlastního serveru visí, spusťte `npm run preview -- --port 4173 --strictPort` zvlášť a testy s `PLAYWRIGHT_EXTERNAL_SERVER=1`. V PowerShellu: `$env:PLAYWRIGHT_EXTERNAL_SERVER='1'; npm run test:e2e`. Testy nyní používají oddělené profily s krátkou cestou kvůli limitům Windows CacheStorage. Modelové scénáře zachovají jen vlastní ignorovaný profil pro úsporu opakovaného stahování. Zaseknutý teardown se nesmí vydávat za úspěšný celý běh.
 
 ## Co automatické testy kontrolují

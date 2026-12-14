@@ -10,6 +10,7 @@ export default ts.config(
       "public/ort",
       "playwright-report",
       "test-results",
+      "artifacts",
     ],
   },
   js.configs.recommended,

@@ -2,7 +2,7 @@
 
 Záznam vždy vyžaduje viditelnou akci a oprávnění prohlížeče. Aplikace neobchází systémové dialogy. Viditelný stav rozlišuje přípravu, náhled, záznam, pauzu a ukládání.
 
-Nahrávky, importy, přepisy, poznámky, projekty a AI výstupy jsou v IndexedDB příslušného originu. Modely jsou v CacheStorage. Data nejsou aplikací šifrována. Uživatelé stejného profilu zařízení a skripty stejného originu mohou mít přístup. HTTPS chrání přenos aplikace, nikoliv data uložená na disku před vlastníkem zařízení.
+Nahrávky, importy, přepisy, poznámky, projekty a AI výstupy jsou v IndexedDB příslušného originu. Modely jsou v CacheStorage a větší váhy v OPFS téhož originu. Data nejsou aplikací šifrována. Uživatelé stejného profilu zařízení a skripty stejného originu mohou mít přístup. HTTPS chrání přenos aplikace, nikoliv data uložená na disku před vlastníkem zařízení.
 
 Při vědomém stahování modelu probíhají HTTPS GET požadavky na Hugging Face a jeho distribuční úložiště. Provozovatel distribuce uvidí běžná metadata spojení včetně IP. Nedostává vaše audio nebo přepis. UI neobsahuje online Speech API, analytiku, reklamní skripty ani AI endpoint pro cloudovou inference.
 

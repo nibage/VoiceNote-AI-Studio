@@ -13,7 +13,7 @@ flowchart LR
   Chunks --> Library[Knihovna a přehrávač]
   Chunks --> Decode[AudioContext dekódování]
   Decode --> Worker[AI Web Worker]
-  Cache[CacheStorage modelů] --> Worker
+  Cache[CacheStorage + OPFS modelů] --> Worker
   Worker --> Text[Segmenty / výstupy / úkoly v IndexedDB]
   Text --> Editor[Editor a exporty]
   Chunks --> Backup[Streamovaná ZIP záloha]
@@ -33,7 +33,7 @@ flowchart LR
 
 Samostatné tabulky: Recording, RecordingChunk, Transcript (obsahuje segmenty), Summary (obsahuje Tasks), Project, ProcessingJob, ModelState. Bookmark, Tag, Speaker, MeetingNote a metadata tracků jsou vložené hodnoty příslušné nahrávky/segmentu. Nejsou vytvářeny prázdné tabulky bez praktické potřeby. Uživatelské téma a jazyk jsou jediné hodnoty v localStorage.
 
-Velká média se zapisují po blocích do IndexedDB, což je aktuální persistentní alternativa k OPFS. Rozhraní záměrně nenaznačuje, že OPFS už je použit. Přehrání skládá Blob z uložených bloků; běžný prohlížeč může obsah Blob držet mimo JS heap. AI dekódování používá celou dekódovanou stopu a má limity popsané v README.
+Velká média se zapisují po blocích do IndexedDB, což je aktuální persistentní alternativa k OPFS. Velké modelové soubory nad 32 MB se streamují do OPFS; CacheStorage obsahuje jejich malý manifest. Readiness kontroluje také existenci a přesnou velikost OPFS souborů. Přehrání skládá Blob z uložených bloků; běžný prohlížeč může obsah Blob držet mimo JS heap. AI dekódování používá celou dekódovanou stopu a má limity popsané v README.
 
 ## Výpočet a offline
 

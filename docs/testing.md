@@ -12,11 +12,12 @@ npm run build
 npm run test:e2e
 npm run test:pwa
 npm run test:models
+npm run test:assistant
 ```
 
-Poslední příkaz je vědomý opt-in pro stažení Tiny modelu a veřejné testovací řeči z Hugging Face. V běžné CI sadě se velké AI váhy nestahují. PWA testy se spouštějí samostatně se service workerem; běžné UI/capture testy jej blokují, aby oddělily tyto pipeline.
+Modelové příkazy jsou vědomý opt-in pro stažení Tiny, veřejné testovací řeči a přibližně 400 MB vah Qwen z Hugging Face. V běžné CI sadě se velké AI váhy nestahují. PWA testy se spouštějí samostatně se service workerem; běžné UI/capture testy jej blokují, aby oddělily tyto pipeline.
 
-Windows používá nainstalovaný Chrome; Linux CI vyžaduje `npx playwright install --with-deps chromium`. Pokud test runner při ukončování vlastního serveru visí, spusťte `npm run preview -- --port 4173 --strictPort` zvlášť a testy s `PLAYWRIGHT_EXTERNAL_SERVER=1`. V PowerShellu: `$env:PLAYWRIGHT_EXTERNAL_SERVER='1'; npm run test:e2e`. Zaseknutý teardown se nesmí vydávat za úspěšný celý běh.
+Windows používá nainstalovaný Chrome; Linux CI vyžaduje `npx playwright install --with-deps chromium`. Pokud test runner při ukončování vlastního serveru visí, spusťte `npm run preview -- --port 4173 --strictPort` zvlášť a testy s `PLAYWRIGHT_EXTERNAL_SERVER=1`. V PowerShellu: `$env:PLAYWRIGHT_EXTERNAL_SERVER='1'; npm run test:e2e`. Testy nyní používají oddělené profily s krátkou cestou kvůli limitům Windows CacheStorage. Modelové scénáře zachovají jen vlastní ignorovaný profil pro úsporu opakovaného stahování. Zaseknutý teardown se nesmí vydávat za úspěšný celý běh.
 
 ## Co automatické testy kontrolují
 

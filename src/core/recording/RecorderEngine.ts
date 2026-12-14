@@ -20,6 +20,7 @@ export interface AudioSource {
   name: string;
   gain: GainNode;
   analyser: AnalyserNode;
+  stream: MediaStream;
 }
 export class RecorderEngine {
   sources: AudioSource[] = [];
@@ -107,6 +108,14 @@ export class RecorderEngine {
         });
         this.inputs.push(camera);
       }
+      if (
+        this.inputs.some((input) =>
+          input.getTracks().some((track) => track.readyState !== "live"),
+        )
+      )
+        throw new Error(
+          "Zdroj byl ukončen během přípravy. Připravte sdílení nebo mikrofon znovu.",
+        );
       this.context = new AudioContext();
       await this.context.resume();
       const mix = this.context.createMediaStreamDestination();
@@ -124,7 +133,9 @@ export class RecorderEngine {
         input.connect(gain);
         gain.connect(analyser);
         analyser.connect(mix);
-        this.sources.push({ name, gain, analyser });
+        const isolated = this.context.createMediaStreamDestination();
+        gain.connect(isolated);
+        this.sources.push({ name, gain, analyser, stream: isolated.stream });
       }
       this.analyser = this.context.createAnalyser();
       this.analyser.fftSize = 2048;
@@ -210,6 +221,13 @@ export class RecorderEngine {
   }
   async start(title: string, options: CaptureOptions) {
     if (!this.stream) throw new Error("Nejdříve připravte zdroje.");
+    if (
+      this.stopping ||
+      this.inputs.some((input) =>
+        input.getTracks().some((track) => track.readyState !== "live"),
+      )
+    )
+      throw new Error("Zdroj už není aktivní. Připravte zdroje znovu.");
     await ensureSpace();
     const mime = chooseMime(options.mode === "screen");
     const recorder = new MediaRecorder(this.stream, {
@@ -223,20 +241,22 @@ export class RecorderEngine {
       recorder.mimeType,
     );
     this.recording.status = "recording";
-    this.recording.captureSettings = JSON.stringify(
-      this.stream
+    this.recording.captureSettings = JSON.stringify({
+      output: this.stream
         .getTracks()
         .map((t) => ({ kind: t.kind, settings: t.getSettings() })),
-    );
+      sources: this.sources.map((source, index) => ({
+        track: `source-${index}`,
+        name: source.name,
+      })),
+    });
     await db.recordings.add(this.recording);
     this.attach(recorder, "mix");
     if (options.separate)
-      for (const [index, input] of this.inputs.entries()) {
-        if (!input.getAudioTracks().length) continue;
-        const audio = new MediaRecorder(
-          new MediaStream(input.getAudioTracks()),
-          { mimeType: chooseMime(false) },
-        );
+      for (const [index, source] of this.sources.entries()) {
+        const audio = new MediaRecorder(source.stream, {
+          mimeType: chooseMime(false),
+        });
         this.attach(audio, `source-${index}`);
       }
     this.startedAt = performance.now();
@@ -266,6 +286,7 @@ export class RecorderEngine {
       this.queue = this.queue
         .then(async () => {
           await ensureSpace(event.data.size + 1024 * 1024);
+          const nextBytes = recording.bytes + event.data.size;
           await db.transaction("rw", [db.chunks, db.recordings], async () => {
             await db.chunks.add({
               recordingId: recording.id,
@@ -273,13 +294,13 @@ export class RecorderEngine {
               sequence: seq,
               data: event.data,
             });
-            recording.bytes += event.data.size;
             await db.recordings.update(recording.id, {
-              bytes: recording.bytes,
+              bytes: nextBytes,
               duration,
               updatedAt: Date.now(),
             });
           });
+          recording.bytes = nextBytes;
         })
         .catch((error) => {
           this.failed = errorMessage(error);
@@ -338,6 +359,8 @@ export class RecorderEngine {
     await this.queue;
     this.cleanup();
     if (this.recording) {
+      if (!this.recording.bytes)
+        this.failed ??= "Nebyly uloženy žádné mediální bloky.";
       this.recording.duration = this.elapsed;
       this.recording.status = this.failed ? "interrupted" : "saved";
       await db.recordings.update(this.recording.id, {
@@ -358,7 +381,19 @@ export class RecorderEngine {
     });
     this.inputs.forEach((s) => s.getTracks().forEach((t) => t.stop()));
     this.stream?.getTracks().forEach((t) => t.stop());
-    void this.context?.close();
+    this.sources.forEach((source) =>
+      source.stream.getTracks().forEach((track) => track.stop()),
+    );
+    if (this.context && this.context.state !== "closed")
+      void this.context
+        .close()
+        .catch((error) => this.onWarning(errorMessage(error)));
+    this.context = undefined;
+    this.analyser = undefined;
+    this.stream = undefined;
+    this.inputs = [];
+    this.videos = [];
+    this.recorders = [];
     this.sources = [];
   }
 }

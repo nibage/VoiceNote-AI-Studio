@@ -14,11 +14,11 @@ Stav je poctivý vývojový základ 0.1, nikoliv splnění celé produktové def
 
 ## Přesný další krok
 
-1. Použijte pracovní větev `codex/voicenote-studio`, `npm ci`, standardní Node 24 LTS a kompatibilní Playwright browser. Dokončete celou E2E sadu s čistým exit code. Pracovní prostředí této implementace vykazovalo visící teardown Chrome/runneru a odmítlo stažení Chromium chybou 403. Dílčí pozitivní výsledky jsou v reportu.
-2. Spusťte `npm run test:pwa` a `npm run test:models`. Ověřte skutečný český vzorek s referenčním přepisem a zkontrolujte runtime WASM assety při Pages base path. Získání vah a skutečný český ASR zatím nejsou end-to-end certifikované.
+1. Proveďte fyzický checklist pro Windows/macOS/Linux: sdílené audio při sluchátkách, systémové dialogy, odpojení zařízení, plná kvóta a několika hodinový soak test. Základní browser sada, PWA a oba skutečné lokální modely již prošly automatickými scénáři.
+2. Změřte přepis známého českého vzorku s referencí (WER), kvalitu češtiny a faktickou přesnost asistenta. Ověřte Base/Small/Medium a WebGPU na fyzických GPU. Funkční offline test Tiny a generování Qwen již existují jako opt-in příkazy.
 3. Pinujte SHA revize všech modelů, přidejte manifest přesných souborů/velikostí/hashů a testy neúplného cache downloadu. Současný marker ověřuje soubory z úspěšně načtené pipeline, nikoliv kryptografickou neměnnost.
 4. Přesuňte dekódování dlouhých médií na lokální streaming decoder ve workeru (WebCodecs/demux nebo licenčně vhodný decoder). Odstraňte limit whole-file decode a přidejte skutečný 3h soak test. Až potom přidejte adaptivní živý přepis.
-5. Přesuňte ZIP restore do streamovaného workeru; sjednoťte exportní a obnovovací kapacitu. Zvažte OPFS adaptér podle reálných benchmarků.
+5. Přesuňte ZIP restore do streamovaného workeru; sjednoťte exportní a obnovovací kapacitu. Zvažte OPFS také pro média podle benchmarků; velké modely jej již používají.
 
 ## Zbývající produktové funkce
 

@@ -11,7 +11,7 @@ import { errorMessage } from "../../utils/format";
 export default function Models({ notify }: { notify: (s: string) => void }) {
   const [ready, setReady] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
-  const [errors, setErrors] = useState<Record<string,string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [backend, setBackend] = useState<"wasm" | "webgpu">("wasm");
   async function refresh() {
@@ -107,7 +107,11 @@ export default function Models({ notify }: { notify: (s: string) => void }) {
             >
               Zdroj a licence ↗
             </a>
-            {errors[model.id] && <p role="alert" className="warning small">{errors[model.id]}</p>}
+            {errors[model.id] && (
+              <p role="alert" className="warning small">
+                {errors[model.id]}
+              </p>
+            )}
             {model.experimental && (
               <p className="warning small">
                 Experimentální · vysoké nároky nebo omezená přesnost.
@@ -119,7 +123,7 @@ export default function Models({ notify }: { notify: (s: string) => void }) {
                 disabled={!!busy}
                 onClick={async () => {
                   setBusy(model.id);
-                  setErrors(previous => ({...previous, [model.id]: ''}));
+                  setErrors((previous) => ({ ...previous, [model.id]: "" }));
                   setMessage("Připravuji stažení…");
                   try {
                     await downloadModel(model.id, backend, (p) =>
@@ -131,7 +135,12 @@ export default function Models({ notify }: { notify: (s: string) => void }) {
                     await refresh();
                     notify("Model načten a soubory ověřeny v cache.");
                   } catch (e) {
-                    const message = errorMessage(e); setErrors(previous => ({...previous, [model.id]: message})); notify(message);
+                    const message = errorMessage(e);
+                    setErrors((previous) => ({
+                      ...previous,
+                      [model.id]: message,
+                    }));
+                    notify(message);
                   } finally {
                     setBusy("");
                   }

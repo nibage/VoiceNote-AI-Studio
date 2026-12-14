@@ -1,5 +1,10 @@
 import type { Recording, Segment, Summary, Transcript } from "../../types";
-import { db, mediaBlob, newRecording } from "../../core/storage/db";
+import {
+  db,
+  mediaBlob,
+  newRecording,
+  ensureSpace,
+} from "../../core/storage/db";
 import { Zip, ZipPassThrough, strToU8, unzipSync, strFromU8 } from "fflate";
 import { decodeAudio } from "../../core/ai/client";
 
@@ -32,7 +37,9 @@ export async function saveBlob(blob: Blob, name: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 export function escapeHTML(value: string) {
@@ -339,7 +346,18 @@ export async function restoreBackup(file: File) {
   const recordings = rows(data.recordings).map((r) => {
     const oldId = str(r.id, 200);
     if (ids.has(oldId)) throw new Error("Duplicitní ID v záloze.");
-    const fresh = newRecording(str(r.title, 500), "import", str(r.mime, 200));
+    const kind = r.kind;
+    if (
+      kind !== "voice" &&
+      kind !== "meeting" &&
+      kind !== "screen" &&
+      kind !== "import" &&
+      kind !== "note"
+    )
+      throw new Error("Neplatný typ položky v záloze.");
+    const status: Recording["status"] =
+      r.status === "interrupted" ? "interrupted" : "saved";
+    const fresh = newRecording(str(r.title, 500), kind, str(r.mime, 200));
     ids.set(oldId, fresh.id);
     return {
       ...fresh,
@@ -349,6 +367,12 @@ export async function restoreBackup(file: File) {
       notes: str(r.notes),
       tags: Array.isArray(r.tags) ? r.tags.map((t) => str(t, 200)) : [],
       favorite: r.favorite === true,
+      archived: r.archived === true,
+      status,
+      captureSettings:
+        typeof r.captureSettings === "string"
+          ? str(r.captureSettings)
+          : undefined,
       folder: typeof r.folder === "string" ? str(r.folder, 500) : "",
       projectId:
         typeof r.projectId === "string"
@@ -410,6 +434,20 @@ export async function restoreBackup(file: File) {
       data: new Blob([new Uint8Array(files[path])], { type: str(c.mime, 200) }),
     };
   });
+  const mediaSizes = new Map<string, number>();
+  for (const chunk of chunks)
+    mediaSizes.set(
+      chunk.recordingId,
+      (mediaSizes.get(chunk.recordingId) ?? 0) + chunk.data.size,
+    );
+  for (const recording of recordings)
+    if (recording.bytes !== (mediaSizes.get(recording.id) ?? 0))
+      throw new Error("Velikost médií neodpovídá manifestu zálohy.");
+  await ensureSpace(
+    [...mediaSizes.values()].reduce((a, b) => a + b, 0) +
+      files["manifest.json"].length * 2 +
+      1024 * 1024,
+  );
   await db.transaction(
     "rw",
     [db.recordings, db.chunks, db.transcripts, db.summaries, db.projects],

@@ -1,5 +1,6 @@
 import { db, mediaBlob } from "../storage/db";
 import { assistantModel, defaultASR } from "./models";
+import { matchModelFile, deleteModelFiles } from "./model-cache";
 import type { Segment, Transcript } from "../../types";
 import { time } from "../../utils/format";
 
@@ -96,10 +97,7 @@ export async function exclusive<T>(task: () => Promise<T>) {
 export async function modelAvailable(id: string) {
   const state = await db.models.get(id);
   if (!state?.files.length || !("caches" in globalThis)) return false;
-  const cache = await caches.open("voicenote-models-v1");
-  return (
-    await Promise.all(state.files.map((file) => cache.match(file)))
-  ).every(Boolean);
+  return (await Promise.all(state.files.map(matchModelFile))).every(Boolean);
 }
 export async function downloadModel(
   id: string,
@@ -123,9 +121,7 @@ export async function downloadModel(
 export async function removeModel(id: string) {
   if (busy) throw new Error("Nejdříve dokončete nebo zrušte AI úlohu.");
   cancelAI();
-  const cache = await caches.open("voicenote-models-v1");
-  for (const key of await cache.keys())
-    if (key.url.includes(`${id}/`)) await cache.delete(key);
+  await deleteModelFiles(id);
   await db.models.delete(id);
 }
 export function mergeSegments(

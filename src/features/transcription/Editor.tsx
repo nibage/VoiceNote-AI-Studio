@@ -87,6 +87,7 @@ export default function Editor({
   const [tool, setTool] = useState("meeting");
   const [question, setQuestion] = useState("");
   const [running, setRunning] = useState(false);
+  const [jobError, setJobError] = useState("");
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [exportFormat, setExportFormat] = useState("txt");
@@ -128,6 +129,7 @@ export default function Editor({
   };
   async function run(kind: "asr" | "assistant") {
     setRunning(true);
+    setJobError("");
     setProgress(0);
     setElapsed(0);
     try {
@@ -176,7 +178,9 @@ export default function Editor({
       }
       notify("Lokální zpracování dokončeno. Zkontrolujte správnost výstupu.");
     } catch (e) {
-      notify(errorMessage(e));
+      const message = errorMessage(e);
+      setJobError(message);
+      notify(message);
     } finally {
       setRunning(false);
     }
@@ -236,7 +240,11 @@ export default function Editor({
               />
             )
           ) : (
-            <p className="muted">Textová poznámka bez médií.</p>
+            <p className="muted">
+              {record.kind === "note"
+                ? "Textová poznámka bez médií."
+                : "Hlavní mediální stopa není dostupná. Zkontrolujte zachované oddělené stopy nebo zálohu."}
+            </p>
           )}
           <p className="muted small">
             {time(record.duration)} · {record.mime || "Text"}
@@ -352,22 +360,22 @@ export default function Editor({
               >
                 Export WAV · mono 16 kHz
               </button>
-              {tracks
-                ?.filter((t) => t !== "mix")
-                .map((t) => (
-                  <button
-                    key={t}
-                    onClick={() =>
-                      exportMedia(record, t).catch((e) =>
-                        notify(errorMessage(e)),
-                      )
-                    }
-                  >
-                    Audio stopa {t}
-                  </button>
-                ))}
             </>
           )}
+          {tracks
+            ?.filter((track) => track !== "mix")
+            .map((track) => (
+              <button
+                key={track}
+                onClick={() =>
+                  exportMedia(record, track).catch((error) =>
+                    notify(errorMessage(error)),
+                  )
+                }
+              >
+                Audio stopa {track}
+              </button>
+            ))}
         </aside>
         <section className="panel transcript-panel">
           <div className="editor-tabs">
@@ -696,6 +704,11 @@ export default function Editor({
             Asistent je experimentální. Malý model má omezenou češtinu a může
             chybovat.
           </p>
+          {jobError && (
+            <p role="alert" className="warning small">
+              {jobError}
+            </p>
+          )}
           {running && (
             <div className="job-progress">
               <progress value={progress} max="100" />

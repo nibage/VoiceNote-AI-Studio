@@ -84,7 +84,11 @@ export default function Recorder({
       setStatus("idle");
       setStream(undefined);
       if (recording) {
-        notify("Nahrávka je uložena v tomto zařízení.");
+        notify(
+          recording.status === "interrupted"
+            ? "Záznam byl přerušen. V knihovně zkontrolujte, které části se podařilo uložit."
+            : "Nahrávka je uložena v tomto zařízení.",
+        );
         onSaved(recording.id);
       }
     };

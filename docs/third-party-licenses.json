@@ -1039,9 +1039,9 @@
   },
   {
     "name": "@playwright/test",
-    "version": "1.57.0",
+    "version": "1.66.0",
     "license": "Apache-2.0",
-    "source": "https://registry.npmjs.org/@playwright/test/-/test-1.57.0.tgz"
+    "source": "https://registry.npmjs.org/@playwright/test/-/test-1.66.0.tgz"
   },
   {
     "name": "@protobufjs/aspromise",
@@ -2773,15 +2773,15 @@
   },
   {
     "name": "playwright",
-    "version": "1.57.0",
+    "version": "1.66.0",
     "license": "Apache-2.0",
-    "source": "https://registry.npmjs.org/playwright/-/playwright-1.57.0.tgz"
+    "source": "https://registry.npmjs.org/playwright/-/playwright-1.66.0.tgz"
   },
   {
     "name": "playwright-core",
-    "version": "1.57.0",
+    "version": "1.66.0",
     "license": "Apache-2.0",
-    "source": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.57.0.tgz"
+    "source": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0.tgz"
   },
   {
     "name": "possible-typed-array-names",

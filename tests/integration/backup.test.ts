@@ -26,6 +26,7 @@ function file(manifest: unknown, media = true) {
 }
 function manifest() {
   const r = newRecording("Obnovená položka", "voice", "audio/webm");
+  r.bytes = 3;
   return {
     format: "voicenote-backup",
     version: 1,
@@ -47,16 +48,28 @@ function manifest() {
 describe("untrusted backup restore", () => {
   it("restores copies and does not overwrite an existing item", async () => {
     const data = manifest();
+    data.recordings[0].archived = true;
     await db.recordings.add(data.recordings[0]);
     await restoreBackup(file(data));
     const all = await db.recordings.toArray();
     expect(all).toHaveLength(2);
     expect(new Set(all.map((r) => r.id)).size).toBe(2);
     expect(await db.chunks.count()).toBe(1);
+    expect(
+      all.every((record) => record.kind === "voice" && record.archived),
+    ).toBe(true);
   });
   it("rejects missing media before writing any data", async () => {
     await expect(restoreBackup(file(manifest(), false))).rejects.toThrow(
       "chybí mediální blok",
+    );
+    expect(await db.recordings.count()).toBe(0);
+  });
+  it("rejects an incomplete manifest even if its remaining files exist", async () => {
+    const data = manifest();
+    data.recordings[0].bytes = 9;
+    await expect(restoreBackup(file(data))).rejects.toThrow(
+      "Velikost médií neodpovídá",
     );
     expect(await db.recordings.count()).toBe(0);
   });

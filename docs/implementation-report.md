@@ -1,63 +1,60 @@
 # Implementační report — VoiceNote AI Studio 0.1.0
 
-Datum: 2026-12-13 až 2026-12-14. Výchozí GitHub repozitář byl prázdný. Implementace vznikla ve větvi `codex/voicenote-studio`. Jde o funkční vývojovou verzi s reálným capture a lokálními pipeline, **nikoliv dokončení celé produktové definice z master zadání**.
+Práce proběhla 13.–14. prosince 2026. Výchozí repozitář byl prázdný. Výsledkem je funkční vývojová verze s reálným záznamem a lokální AI; část pokročilého master zadání zůstává v roadmapě.
 
-## Skutečně implementováno
+## Implementované moduly
 
-- Statická React/TypeScript aplikace s modulárním UI, českým výchozím jazykem, částečnou anglickou navigací, desktopovým sidebarem a mobilní navigací, třemi tématy a accessible focus.
-- Skutečný mikrofon, sdílené meeting audio + mikrofon, gain/mute pro každý vstup, analyzéry skutečného signálu, oddělené audio stopy. Meeting bez sdílené audio stopy se odmítne.
-- Screen/webcam capture a canvas kompozice, preview, runtime MIME volba, cílové profily 720p–4K a 15–60 FPS, uložená skutečná nastavení tracků.
-- Pause/resume, časovač, značky s ruční poznámkou, dvousekundové bloky, seriální zápisy do IndexedDB, kvóta, limit čekající fronty, detekce ukončené stopy, cleanup zdrojů a rozpoznání přerušené nahrávky po reloadu.
-- Importní fronta s drag/drop, metadata probe, kontrola formátu/kvóty, zrušení a rollback importu. Knihovna s přehráváním, fulltextem v přepisech, filtry, řazením, tagy, složkou, favorite, archive, copy a delete. Projekty a přiřazování.
-- Editor přepisu se segmenty, ručními mluvčími a časovým seekingem. Skutečný Transformers.js worker s Whisper profily, cache model managerem, zrušením, checkpointy a WebGPU→WASM inicializačním fallbackem. Modely se stahují pouze po akci uživatele.
-- Experimentální Qwen asistent: textové úpravy, zápis, shrnutí, rozhodnutí, JSON extrakce úkolů, otázky a překlad; hierarchické zpracování dlouhého textu; editovatelná tabulka úkolů. Původní přepis se asistentem nepřepisuje.
-- TXT, MD, JSON, escapované HTML, CSV s ochranou běžných formula prefixů, DOCX, PDF přes tisk prohlížeče, SRT/VTT, původní média a WAV mono 16 kHz. ZIP backup s File System Access streamingem a atomická validovaná obnova kopií.
-- PWA manifest, PNG/SVG ikony, service worker precache UI/lazy chunků/lokálního WASM, prompt aktualizace zakázaný při aktivních zdrojích. Žádná runtime CDN pro inference knihovnu.
-- GitHub Actions kontroly a Pages workflow, lockfile, bezpečnostní dokumentace, licence, návody a manuální checklist.
+- **Přehled a rozhraní:** responzivní pracovní plocha, sbalitelná navigace, české UI, částečná anglická navigace, světlý/tmavý/systémový vzhled, vyhledávání, stavy úložiště, modelů a offline dostupnosti. Žádné ukázkové nahrávky vydávané za skutečná data.
+- **Hlas / meeting:** mikrofon, skutečný signál z analyzérů, sdílené audio + mikrofon, gain/mute, oddělené stopy respektující ztlumení, pause/resume, značky a poznámky. Bez audio stopy se meeting nezahájí. Neaktivní track při přípravě také vede k odmítnutí.
+- **Video:** obrazovka, kamera, kombinace přes canvas, preview, cílové rozlišení/FPS/bitrate, runtime MIME detekce a uložená skutečná nastavení. Podpora systémového zvuku se nepředpokládá bez získané stopy.
+- **Persistence:** IndexedDB bloky přibližně každé dvě sekundy, seriální zápisy, kvóta, omezení čekající fronty na 64 MB, rozpoznání přerušených záznamů, migrace v1→v2, atomické mazání. Zapsaná média jsou oddělena od úspěchu AI.
+- **Import / knihovna / projekty:** drop a souborová fronta, metadata probe, kontrola velikosti a formátu, zrušení importu, přehrávač, fulltext, filtry, řazení, složka, tagy, favorite, archive, duplicate, delete, projekty a přiřazování.
+- **Přepis:** skutečný Whisper worker, vícejazyčné Tiny/Base/Small/Medium profily, CS/EN/auto, časové segmenty, editace, ruční mluvčí, checkpointy, cancel a přepnutí z neúspěšné inicializace WebGPU na WASM. ASR zpracovává 25s nové bloky s 2s překryvem.
+- **Model manager:** vědomý download, odhad velikosti/nároků, licence a zdroj, reload/remove a ověření souborů. Váhy nad 32 MB se streamují do OPFS; CacheStorage drží malé soubory a manifesty. Readiness kontroluje také existenci a přesnou velikost OPFS souboru. Offline inference nepovoluje síťové stahování chybějících modelových souborů.
+- **Experimentální asistent:** skutečný Qwen 2.5 0.5B Instruct v lokálním workeru, shrnutí/zápis, úpravy textu, nadpis, rozhodnutí, úkoly, návrh e-mailu, překlad a otázky. Hierarchické zpracování dlouhého textu, editovatelná tabulka úkolů, původní přepis zachován. Výstupy nejsou zárukou faktické správnosti.
+- **Export / zálohy:** TXT, MD, JSON, escapované HTML, CSV s ochranou běžných formula prefixů, DOCX, PDF tisk, SRT/VTT, originál a WAV mono 16 kHz. Streamovaný ZIP přes File System Access nebo omezený Blob fallback. Obnova vytvoří nové ID, zachová typy/archiv a ověřuje odkazy, velikosti i duplicitní bloky před atomickým zápisem.
+- **PWA / DevOps:** manifest, vlastní ikony, offline UI/lazy chunky/lokální WASM, bezpečný update prompt při neaktivním záznamu, lockfile, CI a Pages workflow, dokumentace a licenční inventář.
 
 ## Skutečně provedené kontroly
 
-| Kontrola                        | Pozorovaný výsledek                                                                                                                                                                                                                                               |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit + integrace                | **11 testů prošlo**, 3 soubory: exporty/překryvy, persistence/migrace/obnova přerušení, validace a atomická obnova ZIP                                                                                                                                            |
-| ESLint                          | Prošel bez chyb při poslední kontrole zdrojů                                                                                                                                                                                                                      |
-| TypeScript strict               | Prošel                                                                                                                                                                                                                                                            |
-| Produkční build                 | Prošel; aplikace včetně lazy chunků a lokálního WASM sestavena; offline precache přibližně 27 MB                                                                                                                                                                  |
-| npm audit po opravách           | **0 známých zranitelností** při poslední instalaci; nejde o úplný bezpečnostní audit                                                                                                                                                                              |
-| Browser: mikrofon               | Scénář prošel: skutečný MediaRecorder, pause/resume, značka, lokální save a playback syntetického vstupu                                                                                                                                                          |
-| Browser: missing meeting audio  | Scénář prošel: zobrazené odmítnutí a nezahájený záznam                                                                                                                                                                                                            |
-| Browser: odmítnuté oprávnění    | Scénář prošel: vysvětlení a použitelný UI stav                                                                                                                                                                                                                    |
-| Browser: mix a oddělené stopy   | Scénář prošel se syntetickou tab audio stopou a browser mikrofonem                                                                                                                                                                                                |
-| Browser: desktop                | Scénář prošel bez runtime error; skutečný screenshot viz lokální `artifacts/desktop.png` (není v Git)                                                                                                                                                             |
-| Browser: navigace a persistence | Scénář prošel po opravě testovacího selektoru: poznámka, přepis, projekt a vzhled zachovány po reloadu                                                                                                                                                            |
-| Browser: mobil                  | Scénář prošel při 390 × 844: spodní navigace dostupná a dokument bez horizontálního přetečení; screenshot `artifacts/mobile.png`                                                                                                                                  |
-| PWA offline                     | Samostatný scénář prošel: po SW ready a reloadu bylo možné odpojit síť, znovu načíst dashboard a otevřít model manager                                                                                                                                            |
-| Celá E2E sada / teardown        | Reporter zaznamenal **7 prošlých scénářů a 2 záměrně přeskočené opt-in testy**; PWA navíc prošla samostatně. **Čistý exit runneru není potvrzen**: při ukončení na Windows visel a běhy byly přerušeny. Výsledek scénářů a ukončení procesu jsou odlišné kontroly |
-| Skutečná AI inference | Whisper Tiny: reálné stažení a přepis anglické řeči s vypnutou sítí prošly (24,9 s). Kvalita české řeči není měřena. Qwen: test odhalil chybu ověření modelové cache, řešení probíhá; výstup není simulován. |
-| Fyzická zařízení / systémy      | Windows/macOS/Linux checklist nebyl celý proveden; fyzický systémový zvuk, odpojení mikrofonu a několikahodinový soak test nejsou certifikovány                                                                                                                   |
+| Kontrola                         | Výsledek                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit / integrace                 | **14 prošlých testů ve 4 souborech**: exporty, překryvy, persistence, migrace, přerušení, zálohy, OPFS cache včetně zkráceného souboru a mazání               |
+| Lint / strict TypeScript / build | Prošlo; sestaven také Pages base path `/VoiceNote-AI-Studio/`, zkontrolovány assety, worker, runtime a SW scope                                               |
+| npm audit                        | 0 známých zranitelností při poslední instalaci; nejde o úplný bezpečnostní audit                                                                              |
+| Základní browser sada            | **10 prošlých scénářů**, 3 opt-in scénáře v této sadě záměrně přeskočeny; čistý exit 0                                                                        |
+| PWA                              | Samostatný test prošel: SW ready, reload, odpojení sítě, znovunačtení dashboardu a model manageru; čistý exit 0                                               |
+| Whisper Tiny                     | Skutečné stažení, zničení původního workeru reloadem, nové načtení z lokální cache a přepis anglického veřejného vzorku s vypnutou sítí; prošlo, čistý exit 0 |
+| Qwen                             | Skutečné stažení/ověření OPFS, reload, offline generování ze syntetického českého přepisu a kontrola nezměněného originálu; prošlo, čistý exit 0              |
 
-Testovací prostředí: Windows, Node 26.13, npm 11.20, nainstalovaný Chrome 158.0.8127.37. Pokus o instalaci Chromium pro aktuální Playwright skončil HTTP 403 se zprávou o nedostupnosti služby v lokalitě. Pro testování byl použit nainstalovaný Chrome a Playwright 1.57. Výsledky testových případů a čistý exit celého runneru jsou výslovně rozlišeny.
+Browser scénáře zahrnuly navigaci a zachování editací po reloadu, projekty a vzhled; skutečný MediaRecorder/pause/resume/playback; odmítnuté oprávnění; chybějící nebo již ukončenou meeting stopu; mix, samostatné stopy a měření RMS potvrzující ztlumený mikrofon; video s kamerou a skutečným výstupem 640 × 360; mobil bez horizontálního přetečení; skutečné HTML/DOCX/WAV/ZIP soubory a přehrání obnoveného média po smazání originálu.
 
-## Architektura a závislosti
+Testovací vstupy byly vlastní oscilátory/canvas, browser fake devices a veřejný `jfk.wav` z Xenova/transformers.js-docs. Capture API dialogy se v automatických testech nahrazují syntetickými MediaStream vstupy; samotný MediaRecorder, Web Audio, přehrávač, IndexedDB, OPFS, exporty, modely a service worker jsou skutečné. Fyzické zařízení ani systémový dialog tím nejsou certifikované. Screenshoty jsou lokálně v `artifacts/desktop.png` a `artifacts/mobile.png`, nejsou v Git.
 
-React 19.3.1, TypeScript 5.9.3, Vite 7.3.8, Dexie 4.4.7, Transformers.js 4.3.2 s kompatibilním tranzitivním ONNX runtime z lockfile, Lucide, docx a fflate 0.8.4. Testy: Vitest 4.1.12, fake-indexeddb, Playwright. CSS používá vlastní design tokens místo dalšího UI frameworku. Verze tranzitivních glob/minimatch jsou přepsány na opravené verze a build s nimi byl ověřen. Úplný licenční inventář je v `third-party-licenses.json`.
+Prostředí: Windows, Node 26.13, npm 11.20, Chrome 158.0.8127.37. Finální testovací ovladač je Playwright 1.66. Izolované profily používají krátké cesty kvůli Windows cache a explicitní download adresář. Modelové testy mají samostatný opakovaně použitelný profil v ignorovaném `artifacts/`, aby neopakovaly velká stažení.
 
-UI, capture, persistence, exporty a worker jsou oddělené; viz [architektura](architecture.md). Velká média se ukládají jako persistentní IndexedDB bloky. OPFS není implementováno. AI běží v jediném izolovaném workeru, nejvýše jedna náročná úloha současně. Selhání AI nemaže nahrávku.
+## Architektura a hlavní závislosti
 
-## Známé limity a zbývající práce
+React 19.3.1, TypeScript 5.9.3, Vite 7.3.8, Dexie 4.4.7, Transformers.js 4.3.2 s ONNX verzí uzamčenou lockfile, Lucide, docx, fflate 0.8.4, vite-plugin-pwa/Workbox, Vitest 4.1.12, Playwright a fake-indexeddb. Vlastní CSS tokens omezují počet UI závislostí. Úplné licence a verze jsou v `third-party-licenses.json` a distribuovaných notices.
 
-- Whisper Tiny má ověřenou offline inference anglického vzorku; další profily a česká kvalita potřebují cílené testy. Textový model vyžaduje dořešení ověřené cache. Textový asistent je experimentální a může vytvořit nesprávné závěry. Modelové profily používají upstream `main`; SHA pinning a hash manifest zbývají.
-- Nahrávání je chunkované; AI dekódování je zatím whole-file, do 250 MB a dvou hodin. Dlouhý záznam může být uložen, ale nemusí být možné jej vcelku přepsat. Překryvy používají heuristiku; nebyla měřena česká WER.
-- ZIP restore zatím do 128 MB / 512 MB rozbaleno, synchronní rozbalení může krátce blokovat UI. Streamingový restore a media decoder worker jsou další priorita.
-- Live ASR, automatická diarizace, countdown, samostatné browser PiP ovládání, MP3 enkodér, obecná MP4 konverze, plná angličtina, historie AI výstupů/chatů a automatický model benchmark nejsou hotové.
-- Canvas při skrytí záložky může mít nižší FPS. Audio systému/okna a skutečné video parametry závisí na browseru a OS. Bez získané audio stopy meeting nevznikne. Prohlížečem poskytnutá tichá stopa není důkaz řeči.
-- Finalizace přerušeného kontejneru není garantována; zachované bloky mohou vyžadovat externí opravu. Několikahodinová výdrž a nízká kvóta vyžadují manuální testy.
-- Data ani ZIP zálohy nejsou aplikačně šifrované. Smazání z aplikace není forenzní přepsání disku. Zálohy a souhlas nahrávaných účastníků zůstávají odpovědností uživatele.
-- Nebyl proveden kompletní penetration, accessibility nebo browser compatibility audit. Prompt injection není plně řešená, ale asistent nemá nástroje pro externí akce.
+UI v `features`, capture v `core/recording`, DB v `core/storage`, modelová cache a RPC v `core/ai`, inference ve workeru. Žádný povinný backend, účet, klíč, předplatné, reklamy nebo telemetrie. Viz [architektura](architecture.md) a [soukromí](privacy.md).
 
-## Spuštění, nasazení a pokračování
+## Zbývající práce a omezení
 
-`npm install`, `npm run dev`, `npm run build`, `npm run preview`, `npm run test`, `npm run lint`, `npm run typecheck`. Detailní instrukce a Pages base path jsou v [README](../README.md). Nasazení na GitHub Pages je připraveno, ale nebylo publikováno ani ověřeno na veřejné adrese.
+- **Experimentální AI:** kvalitativní test české řeči/WER a faktické přesnosti asistenta nebyl proveden. Generování českého textu bylo funkčně ověřeno, nikoli certifikováno jako správný zápis. Velké Whisper profily a WebGPU na fyzických GPU vyžadují další testy.
+- **Modely:** upstream `main` bez SHA pinningu a kryptografického manifestu. Ověření velikosti a funkční inicializace není ověřením neměnnosti obsahu.
+- **Dlouhá média:** záznam je chunkovaný, AI dekódování zatím whole-file do 250 MB a dvou hodin. Vícehodinový soak test, skutečně streamovaný decoder a živý ASR nejsou dokončeny. Překryvy přepisu jsou heuristické.
+- **Zálohy:** restore ZIP do 128 MB / 512 MB rozbalených dat; synchronní rozbalení může blokovat UI. Export s FS API streamuje, RAM fallback do 512 MB. Velký archiv zachovejte pro budoucí streamovanou obnovu.
+- **Další funkce:** plná angličtina, countdown, samostatné browser PiP ovládání, automatická diarizace, MP3 enkodér, obecný MP4 transcode, historie AI výstupů/chatů a automatický benchmark zařízení zbývají.
+- **Browser / OS:** systémové a okenní audio, kodeky, kvalita a FPS závisejí na získaném zdroji a zařízení. Canvas na pozadí může zpomalit. Uspání, ztráta zařízení, plná kvóta, vícenásobné záložky a přerušený kontejner potřebují manuální ověření; přehratelnost všech zapsaných fragmentů po havárii není garantována.
+- **Bezpečnost:** lokální data ani ZIP nejsou aplikačně šifrované. Smazání není forenzní přepsání disku. Asistent nemá nástroje pro externí akce, ale úplnou odolnost vůči prompt injection ani bezchybnost výstupů nelze tvrdit. Kompletní penetration a accessibility audit nebyl proveden.
 
-Přesný další pracovní bod a priority jsou v [roadmapě](roadmap.md). Historie změn je v `git log --oneline`; konkrétní commity provedené v tomto pracovním běhu jsou uvedeny v závěrečném předání. Není vytvářena smyšlená historie jednotlivých fází.
+Konkrétní checklist pro Windows, macOS a Linux je v [testování](testing.md); výchozí stav fyzických manuálních kroků je neprovedeno. Přesný bod pokračování je v [roadmapě](roadmap.md).
 
+## Spuštění, nasazení a Git
+
+`npm install` / reprodukovatelně `npm ci`, `npm run dev`, `npm run build`, `npm run preview`, `npm run test`, `npm run lint`, `npm run typecheck`. Dále `test:e2e`, `test:pwa`, `test:models` a `test:assistant`. Modelové příkazy vědomě stahují veřejné váhy. Viz [README](../README.md).
+
+Nasazení na GitHub Pages je připraveno; veřejná publikace se dokončuje po finálním pushi. HTTPS a jednovláknový WASM nevyžadují vlastní COOP/COEP hlavičky.
+
+Dosavadní základní commit: `15805e5` — `feat: implement local recording, library, PWA and Whisper studio`. Další ověřené změny budou zaznamenány navazujícími commity; úplná historie je `git log --oneline`.

@@ -5,9 +5,23 @@ import {
   type TextGenerationPipeline,
 } from "@huggingface/transformers";
 import { models } from "../core/ai/models";
+import {
+  matchModelFile,
+  putModelFile,
+  touchedModelFiles,
+} from "../core/ai/model-cache";
 import wasmURL from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url";
 
 env.allowLocalModels = false;
+let allowModelDownload = false;
+const onlineFetch = env.fetch;
+// v4 requires allowLocalModels for local_files_only even with a custom cache.
+// Never probe SPA paths (which can return index.html), or fetch missing model
+// assets during inference. The runtime WASM is loaded separately from our PWA.
+env.fetch = (input, init) =>
+  allowModelDownload
+    ? onlineFetch(input, init)
+    : Promise.resolve(new Response("", { status: 404 }));
 env.useBrowserCache = false;
 // Runtime is already precached by our service worker. Import its same-origin
 // factory directly, keeping script-src free of blob execution.
@@ -15,11 +29,16 @@ env.useWasmCache = false;
 env.useCustomCache = true;
 const cacheFailures: string[] = [];
 env.customCache = {
-  match: async (request: string) =>
-    (await caches.open("voicenote-models-v1")).match(request),
+  match: matchModelFile,
   put: async (request: string, response: Response) => {
-    try { await (await caches.open("voicenote-models-v1")).put(request, response); }
-    catch (error) { cacheFailures.push(`${new URL(request).pathname}: ${error instanceof Error ? error.message : String(error)}`); throw error; }
+    try {
+      await putModelFile(request, response);
+    } catch (error) {
+      cacheFailures.push(
+        `${new URL(request).pathname}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
+    }
   },
 };
 if (env.backends.onnx.wasm) {
@@ -47,6 +66,9 @@ type Request = {
   instruction?: string;
 };
 self.onmessage = async ({ data }: MessageEvent<Request>) => {
+  allowModelDownload = data.command === "load" && data.offline === false;
+  env.allowLocalModels = !allowModelDownload;
+  env.allowRemoteModels = allowModelDownload;
   const send = (type: string, payload: unknown) =>
     self.postMessage({ id: data.id, type, payload });
   try {
@@ -94,12 +116,17 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       currentId = data.model;
     }
     if (data.command === "load") {
-      const cache = await caches.open("voicenote-models-v1");
-      const files = (await cache.keys())
-        .map((r) => r.url)
-        .filter((url) => url.includes(`${data.model}/`));
-      if (!files.some((f) => new URL(f).pathname.endsWith(".onnx")))
-        throw new Error(`Model nebyl kompletně uložen do cache. ${cacheFailures.join('; ') || `Soubory: ${(await cache.keys()).map(r => new URL(r.url).pathname).join(', ')}`}`);
+      const files = [...touchedModelFiles].filter((url) =>
+        url.includes(`${data.model}/`),
+      );
+      if (
+        cacheFailures.length ||
+        !files.some((f) => new URL(f).pathname.endsWith(".onnx")) ||
+        !(await Promise.all(files.map(matchModelFile))).every(Boolean)
+      )
+        throw new Error(
+          `Model nebyl kompletně uložen pro offline použití. ${cacheFailures.join("; ")}`,
+        );
       send("result", { files, backend: currentBackend });
     } else if (data.command === "transcribe") {
       if (!asr || !data.audio)

@@ -5367,7 +5367,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== @playwright/test@1.57.0 / LICENSE =====
+===== @playwright/test@1.66.0 / LICENSE =====
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -5572,7 +5572,7 @@ SOFTWARE.
    limitations under the License.
 
 
-===== @playwright/test@1.57.0 / NOTICE =====
+===== @playwright/test@1.66.0 / NOTICE =====
 Playwright
 Copyright (c) Microsoft Corporation
 
@@ -19643,7 +19643,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-===== playwright@1.57.0 / LICENSE =====
+===== playwright@1.66.0 / LICENSE =====
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -19848,7 +19848,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
    limitations under the License.
 
 
-===== playwright@1.57.0 / NOTICE =====
+===== playwright@1.66.0 / NOTICE =====
 Playwright
 Copyright (c) Microsoft Corporation
 
@@ -19856,7 +19856,7 @@ This software contains code derived from the Puppeteer project (https://github.c
 available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/blob/master/LICENSE).
 
 
-===== playwright-core@1.57.0 / LICENSE =====
+===== playwright-core@1.66.0 / LICENSE =====
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -20061,7 +20061,7 @@ available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/b
    limitations under the License.
 
 
-===== playwright-core@1.57.0 / NOTICE =====
+===== playwright-core@1.66.0 / NOTICE =====
 Playwright
 Copyright (c) Microsoft Corporation
 

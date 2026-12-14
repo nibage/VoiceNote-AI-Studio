@@ -1,0 +1,117 @@
+import { test, expect } from "@playwright/test";
+test.use({ serviceWorkers: "allow" });
+test.afterEach(async ({ page }, info) => {
+  if (info.status !== info.expectedStatus) {
+    console.error(info.errors.map((error) => error.message).join("\n"));
+    console.error(`Last URL: ${page.url()}`);
+  }
+});
+test("real Tiny download, cache verification and offline ASR inference", async ({
+  page,
+  context,
+}) => {
+  test.skip(
+    process.env.RUN_MODEL_TESTS !== "1",
+    "Opt-in: downloads model weights from Hugging Face.",
+  );
+  test.setTimeout(300000);
+  await page.goto("/#models");
+  const audio = await page.evaluate(async () => {
+    const sample = await fetch(
+      "https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/jfk.wav",
+      { signal: AbortSignal.timeout(20000) },
+    );
+    if (!sample.ok)
+      throw new Error(`Test audio download: HTTP ${sample.status}`);
+    return Array.from(new Uint8Array(await sample.arrayBuffer()));
+  });
+  const card = page.locator(".model-card").filter({
+    has: page.getByRole("heading", { name: "Whisper Tiny", exact: true }),
+  });
+  await card.getByRole("button", { name: /Stáhnout/ }).click();
+  await expect(
+    card.getByText("Cache ověřena · model načten při stažení"),
+  ).toBeVisible({ timeout: 240000 });
+  await page
+    .locator(".sidebar nav")
+    .getByRole("button", { name: "Import médií", exact: true })
+    .click();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "jfk.wav",
+      mimeType: "audio/wav",
+      buffer: Buffer.from(audio),
+    });
+  await expect(page.locator("audio")).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Jazyk", exact: true })
+    .selectOption("english");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Přepsat / pokračovat" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Text segmentu 1" }),
+  ).toBeVisible({ timeout: 120000 });
+  await expect(
+    page.locator(".transcript-segment textarea").first(),
+  ).toHaveValue(/fellow|country|Americans/i, { timeout: 120000 });
+  await context.setOffline(false);
+});
+
+test("real Qwen download and offline meeting summary preserves original transcript", async ({
+  page,
+  context,
+}) => {
+  test.skip(
+    process.env.RUN_MODEL_TESTS !== "1",
+    "Opt-in: downloads approximately 400 MB of local model weights.",
+  );
+  test.setTimeout(360000);
+  await page.goto("/#models");
+  const card = page
+    .locator(".model-card")
+    .filter({
+      has: page.getByRole("heading", {
+        name: "Qwen 2.5 · 0.5B Instruct",
+        exact: true,
+      }),
+    });
+  await card.getByRole("button", { name: /Stáhnout/ }).click();
+  const toast = page.getByRole("status");
+  await expect(toast).toBeVisible({ timeout: 240000 });
+  expect(await toast.innerText()).toContain("Model načten");
+  await expect(
+    card.getByText("Cache ověřena · model načten při stažení"),
+  ).toBeVisible({ timeout: 240000 });
+  await page
+    .locator(".sidebar nav")
+    .getByRole("button", { name: "Knihovna", exact: true })
+    .click();
+  await page.getByRole("button", { name: "+ Textová poznámka" }).click();
+  await page.getByRole("button", { name: "Přidat segment" }).click();
+  const source =
+    "Na poradě jsme rozhodli dokončit web do pátku. Jana připraví testy. Termín testů nebyl určen. Petr zkontroluje dokumentaci.";
+  await page.getByRole("textbox", { name: "Text segmentu 1" }).fill(source);
+  await page
+    .getByRole("combobox", { name: "Akce asistenta", exact: true })
+    .selectOption("brief");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Zpracovat lokálně" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "AI zápis", exact: true }),
+  ).toBeVisible({ timeout: 180000 });
+  await expect(
+    page.getByRole("textbox", { name: "AI zápis", exact: true }),
+  ).not.toHaveValue("");
+  await page.getByRole("button", { name: "Přepis", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Text segmentu 1" }),
+  ).toHaveValue(source);
+  await context.setOffline(false);
+});

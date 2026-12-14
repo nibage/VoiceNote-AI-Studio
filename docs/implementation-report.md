@@ -57,4 +57,6 @@ Konkrétní checklist pro Windows, macOS a Linux je v [testování](testing.md);
 
 Nasazení na GitHub Pages je připraveno; veřejná publikace se dokončuje po finálním pushi. HTTPS a jednovláknový WASM nevyžadují vlastní COOP/COEP hlavičky.
 
+První Quality workflow na GitHubu prošel. První Pages instalace selhala při zbytečném stahování nativních/CUDA binárek ONNX z NuGet (timeout). Projekt nyní používá oficiální skip přepínač v `.npmrc` i prostředí CI; prohlížečový WASM/WebGPU runtime zůstává součástí buildu.
+
 Dosavadní základní commit: `15805e5` — `feat: implement local recording, library, PWA and Whisper studio`. Další ověřené změny budou zaznamenány navazujícími commity; úplná historie je `git log --oneline`.

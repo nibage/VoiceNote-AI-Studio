@@ -31,6 +31,6 @@ Stav je poctivý vývojový základ 0.1, nikoliv splnění celé produktové def
 - Lokální MP3 enkodér a MP4 transcode jen s vhodnou licencí a prokazatelnou funkčností. Nyní se exportuje skutečný původní kontejner.
 - Samostatné rozšíření modelového backend adaptéru, efektivní fulltext index pro velké knihovny, virtuální segmentový editor.
 - Pokrytí fyzických zařízení, systémových dialogů, kvóty, odpojení mikrofonu, SW update při záznamu a a11y auditu.
-- Aktivovat a ověřit GitHub Pages v nastavení repozitáře; audit CSP pod cílovou doménou a základní cestou.
+- Pages je aktivován pro GitHub Actions; po opravě instalace nativního ONNX je ještě nutné ověřit úspěšné veřejné nasazení a inference pod cílovou doménou.
 
 Žádná položka tohoto seznamu se nemá prezentovat jako hotová nebo otestovaná jen proto, že existuje v plánu.

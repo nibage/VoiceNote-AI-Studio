@@ -21,6 +21,8 @@ npm run test:e2e
 
 Na Linuxu / v CI před E2E: `npx playwright install --with-deps chromium`. Na Windows konfigurace používá nainstalovaný Google Chrome. E2E testy používají syntetické vstupy, ale skutečné MediaRecorder, Web Audio, IndexedDB a service worker.
 
+Projektová `.npmrc` vypíná podporovaným přepínačem `onnxruntime-node-install=skip` stahování nepotřebných nativních/CUDA binárek tranzitivní závislosti. Browser používá `onnxruntime-web`. CI nastavuje také `ONNXRUNTIME_NODE_INSTALL=skip`. Novější npm může vlastní konfigurační klíč označit varováním; instalační skript ONNX jej podporuje.
+
 ## Použití
 
 1. V rekordéru zvolte Diktování, Meeting nebo Obrazovka. Klikněte **Připravit zdroje** a povolte odpovídající přístup.
